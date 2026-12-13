@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Revisio – DEMO (refonte)</title>
-<meta name="claude:search" content="Démo interactive de l'app Revisio : entretien de voiture avec prise en charge par un transporteur. On passe d'un espace à l'autre : particulier (réservation, comparaison des prix des garages, suivi en direct, devis complémentaires, factures), garage (demandes, forfaits, versements) et transporteur (missions, état des lieux photo). Une carte interactive de Genève calcule l'itinéraire entre la voiture et le garage, étape par étape. Interface mobile violet nuit et rose, données d'exemple.">
+<meta name="claude:search" content="Démo interactive de l'app Revisio : entretien de voiture avec prise en charge par un transporteur. On passe d'un espace à l'autre : particulier (réservation, comparaison des prix des garages, suivi en direct, devis complémentaires, factures, abonnement Sérénité avec transports inclus), garage (demandes, forfaits, versements) et transporteur (missions, état des lieux photo). Une carte interactive de Genève calcule l'itinéraire entre la voiture et le garage, étape par étape. Interface mobile violet nuit et rose, données d'exemple.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:ital,wght@1,800&family=Inter:wght@400;500;600;700&display=swap">
 <style>
 /* VOICE: une app de service suisse, sobre et rassurante, qui ressemble à un produit déjà en ligne.
@@ -280,7 +280,7 @@ const SVC=[
  {id:'panne',label:'Bruit, voyant ou panne',d:'Diagnostic à prix fixe, puis devis du garage',kind:'diag',ai:'Sans voir la voiture, personne ne peut chiffrer la réparation. Vous payez d’abord un diagnostic à prix fixe. Le garage vous envoie ensuite son devis, que vous acceptez ou refusez. Revisio ne fixe jamais les prix : ils viennent toujours du garage.'}
 ];
 const CATS={citadine:'Citadine',compacte:'Compacte',suv:'SUV et premium'};
-const ZONES={ville:{label:'Transporteur, en ville',d:'Aller-retour, voiture rendue le soir même',fee:49},hors:{label:'Transporteur, hors agglomération',d:'Aller-retour, voiture rendue le soir même',fee:69},moi:{label:'J’amène moi-même la voiture',d:'Réservation seule, sans frais de service',fee:0}};
+const ZONES={ville:{label:'Transporteur, en ville',d:'Aller-retour, voiture rendue le soir même',fee:96},hors:{label:'Transporteur, hors agglomération',d:'Aller-retour, voiture rendue le soir même',fee:116},moi:{label:'J’amène moi-même la voiture',d:'Réservation seule, sans frais de service',fee:0}};
 const KEYS={main:'En main propre',boite:'Boîte à clés avec code',accueil:'À l’accueil de mon bureau'};
 const OPTS=[{id:'lavage',label:'Lavage intérieur et extérieur',price:35},{id:'plein',label:'Plein ou recharge',price:20,d:'service du transporteur ; le carburant est facturé en plus, au prix exact du ticket'},{id:'exp',label:'Passage à l’expertise officielle',price:50}];
 const QS=[{k:'since',q:'Depuis quand ?',o:['Aujourd’hui','Cette semaine','Plus d’un mois']},{k:'when',q:'Quand cela arrive-t-il ?',o:['Au démarrage','Au freinage','En virage','En roulant']},{k:'light',q:'Un voyant est-il allumé ?',o:['Aucun voyant','Voyant orange','Voyant rouge']}];
@@ -409,9 +409,27 @@ const FCAPS=[50,80,120,150],FPH=[['before','Jauge avant'],['ticket','Ticket de l
 const hasFuel=o=>o.options.includes('plein'),fuelAmt=o=>o.fuel?o.fuel.amt:0;
 const capTxt=c=>c===150?'plein complet, 150 CHF au plus':'jusqu’à '+c+' CHF';
 const fuelRow=(o,inv)=>!hasFuel(o)?'':o.fuel?`<tr><td>Carburant · ${esc(o.fuel.qty)}<span class="note" style="display:block">${inv?'Ticket de la station joint, ':''}prix exact du ticket, sans marge</span></td><td>${chf(o.fuel.amt)}</td></tr>`:`<tr><td>Carburant<span class="note" style="display:block">Prix du ticket, ${capTxt(o.fuelCap||80)}</span></td><td class="note">à venir</td></tr>`;
-const optSum=o=>o.options.reduce((a,id)=>a+OPTS.find(x=>x.id===id).price,0);
+const optSum=o=>o.options.reduce((a,id)=>a+optPrice(o,OPTS.find(x=>x.id===id)),0);
 const works=o=>o.base+extraOk(o);
-const fee=o=>ZONES[o.zone].fee;
+const SUB={m:{label:'Mensuel',price:19,per:'mois',d:'Engagement 12 mois, puis résiliable chaque mois'},y:{label:'Annuel',price:199,per:'an',d:'Payé une fois par an, soit 2 mois offerts'}};
+const subOf=u=>u&&u.sub&&u.sub.active?u.sub:null;
+const zoneFee=(u,z)=>{if(z==='moi')return 0;const s=subOf(u);if(!s)return ZONES[z].fee;return s.left>0?(z==='hors'?20:0):(z==='hors'?79:59)};
+const zoneNote=(u,z)=>{const s=subOf(u);if(!s||z==='moi')return '';return s.left>0?'Inclus dans Sérénité ('+s.left+' restant'+(s.left>1?'s':'')+')'+(z==='hors'?' + supplément hors agglomération':''):'Tarif abonné Sérénité'};
+const optPrice=(o,x)=>(o.free||[]).includes(x.id)?0:x.price;
+const fee=o=>o.subFee!=null?o.subFee:ZONES[o.zone].fee;
+function subCard(u){const s=subOf(u),pl=UI.subPlan||'m',P=SUB[pl];
+ const inc=[['2 transports aller-retour par an','valeur 192 CHF'],['1 lavage intérieur et extérieur par an','valeur 35 CHF'],['Dès le 3e transport : 59 CHF au lieu de 96',''],['Rappels automatiques : révision, pneus, expertise',''],['Créneaux prioritaires, même en pleine saison des pneus',''],['Carnet d’entretien numérique complet','utile à la revente']];
+ const list=`<ul class="log">${inc.map(([a,b])=>`<li><span style="color:var(--ok);font-weight:700">✓</span><span>${a}${b?`<span class="note" style="display:block">${b}</span>`:''}</span></li>`).join('')}</ul>`;
+ if(s)return `<div class="card tint stack"><div class="row sp"><h3>Revisio Sérénité</h3><span class="tag ok">Actif · ${SUB[s.plan].label.toLowerCase()}</span></div>
+ <div class="kpis"><div class="kpi"><b>${s.left} / 2</b><span>transports inclus restants</span></div><div class="kpi"><b>${s.wash} / 1</b><span>lavage offert</span></div><div class="kpi"><b>${chf(SUB[s.plan].price)}</b><span>par ${SUB[s.plan].per}</span></div></div>
+ <p class="note">Abonné depuis le ${fdate(s.since)}, renouvellement le ${fdate(addD(s.since,365))}. Les travaux restent payés au prix affiché par le garage.</p>${list}
+ <div class="row"><button class="btn ghost sm" data-a="unsub">Résilier (démo)</button></div></div>`;
+ return `<div class="card tint stack"><div class="row sp"><h3>Revisio Sérénité</h3><span class="tag role">Nouveau</span></div>
+ <p>L’entretien de votre voiture sans y penser : transports inclus, rappels et priorité.</p>
+ <div class="row">${Object.entries(SUB).map(([k,x])=>`<button class="chip" aria-pressed="${pl===k}" data-a="subplan" data-v="${k}">${x.label} · ${chf(x.price)} / ${x.per}</button>`).join('')}</div>
+ <p class="note">${esc(P.d)}. TVA comprise, une voiture par abonnement.</p>${list}
+ <p class="note">Non inclus : les travaux du garage, toujours au prix affiché. Les transports non utilisés ne se reportent pas. Hors agglomération : supplément de 20 CHF.</p>
+ <button class="btn full" data-a="sub">S’abonner · ${chf(P.price)} / ${P.per}</button><p class="note">Démo : aucun paiement réel.</p></div>`}
 const total=o=>works(o)+fee(o)+optSum(o)+fuelAmt(o);
 const comm=o=>Math.round(works(o)*10)/100;
 const revenue=o=>fee(o)+comm(o)+optSum(o);
@@ -614,6 +632,7 @@ home(u){
  ${act.map(o=>`<button class="item" data-a="open" data-id="${esc(o.id)}" style="border-color:var(--role)"><span><b>${esc(svc(o.service).label)}</b><span class="note">${esc(gname(o.garage))} · ${fdate(o.date)} à ${esc(o.slot)}</span></span>${stTag(o)}</button>`).join('')}
  ${toRate?`<button class="item" data-a="open" data-id="${esc(toRate.id)}"><span><b>Notez votre dernière mission</b><span class="note">${esc(svc(toRate.service).label)} · ${esc(gname(toRate.garage))}</span></span><span class="tag warn">À noter</span></button>`:''}
  <button class="btn full" data-a="new">${ico('plus')}Nouvelle demande</button>
+ ${subOf(u)?`<div class="card tint row sp"><span><b>Sérénité actif</b><span class="note" style="display:block">${subOf(u).left} transport${subOf(u).left>1?'s':''} inclus restant${subOf(u).left>1?'s':''} cette année</span></span><button class="lnk" data-a="tab" data-t="account">Gérer</button></div>`:`<button class="item" data-a="tab" data-t="account"><span><b>Revisio Sérénité · 19 CHF par mois</b><span class="note">2 transports inclus par an, rappels et priorité</span></span><span class="tag role">Découvrir</span></button>`}
  <!--S--><h2>Dernières nouvelles</h2>
  <div class="card">${feed.length?`<ul class="log">${feed.map(l=>`<li><time>${esc(l.t)}</time><span>${esc(l.x)}<span class="note" style="display:block">${esc(svc(l.o.service).label)}</span></span></li>`).join('')}</ul>`:'<p class="empty">Rien de nouveau.</p>'}</div><!--/S--></div>`}},
 orders(u){
@@ -642,7 +661,7 @@ b3(u){
  const d=UI.draft,g=usr(d.garage),j=d.zone&&d.zone!=='moi';
  const ok=okB3();
  return {html:`${prog(3)}<div class="stack"><h1>Prise en charge</h1>
- ${Object.entries(ZONES).map(([k,z])=>`<button class="opt" aria-pressed="${d.zone===k}" data-a="zone" data-z="${k}"><span class="ic">${ico(k==='moi'?'shop':'car')}</span><span><span class="t">${esc(z.label)}</span><span class="d">${esc(z.d)}</span></span><span class="p">${z.fee?chf(z.fee):'0 CHF'}</span></button>`).join('')}
+ ${Object.entries(ZONES).map(([k,z])=>`<button class="opt" aria-pressed="${d.zone===k}" data-a="zone" data-z="${k}"><span class="ic">${ico(k==='moi'?'shop':'car')}</span><span><span class="t">${esc(z.label)}</span><span class="d">${esc(z.d)}</span></span><span class="p">${(f=>f?chf(f):'0 CHF')(zoneFee(u,k))}${subOf(u)&&k!=='moi'&&zoneFee(u,k)!==z.fee?`<span class="d"><s>${chf(z.fee)}</s></span>`:''}${zoneNote(u,k)?`<span class="d" style="color:var(--ok)">${esc(zoneNote(u,k))}</span>`:''}</span></button>`).join('')}
  ${j?`<div class="card stack"><p class="lbl" style="margin:0">Où est garée la voiture ?</p><div class="row">${Object.keys(u.addr).map(k=>`<button class="chip" aria-pressed="${d.addrType===k}" data-a="atype" data-k="${esc(k)}">${esc(k)}</button>`).join('')}</div>
  <input class="inp" id="addr" value="${esc(d.addr)}" placeholder="Adresse et place de parc" autocomplete="street-address">
  <p class="lbl" style="margin:6px 0 0">Remise des clés</p>${Object.entries(KEYS).map(([k,l])=>`<button class="opt" aria-pressed="${d.keys===k}" data-a="keys" data-k="${k}" style="min-height:48px;padding:10px 14px"><span class="t">${esc(l)}</span></button>`).join('')}</div>`:''}
@@ -650,14 +669,14 @@ b3(u){
  ${d.zone?`<div class="card stack"><label class="field"><span class="lbl" style="margin:0">Date</span><input class="inp" id="date" type="date" min="${TODAY()}" value="${esc(d.date)}"></label>
  <div><p class="lbl">${j?'Heure de prise en charge':'Heure de dépôt au garage'}</p><div class="row">${g.slots.map(x=>`<button class="chip" aria-pressed="${d.slot===x}" data-a="slot" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>
  <p class="note" style="margin-top:8px">${j?'Le transporteur la prend le matin et la ramène le soir, entre 17 h et 19 h. Vous êtes prévenu 10 minutes avant son arrivée.':'Créneaux ouverts par le garage.'}</p></div></div>
- <div class="card"><p class="lbl">Options</p>${OPTS.filter(x=>j||x.id!=='plein').map(x=>`<label class="row" style="min-height:44px;gap:10px;flex-wrap:nowrap"><input type="checkbox" data-opt="${x.id}" ${d.options.includes(x.id)?'checked':''} style="width:22px;height:22px;accent-color:var(--pink);flex:none"><span style="flex:1">${esc(x.label)}${x.d?`<span class="note" style="display:block">${esc(x.d)}</span>`:''}</span><b style="white-space:nowrap">${chf(x.price)}</b></label>${x.id==='plein'&&d.options.includes('plein')?`<div class="fcap"><p class="lbl" style="margin:4px 0 6px">Montant maximum du carburant</p><div class="row">${FCAPS.map(c=>`<button class="chip" aria-pressed="${d.fuelCap===c}" data-a="fcap" data-v="${c}">${c===150?'Plein complet':'Jusqu’à '+c+' CHF'}</button>`).join('')}</div><p class="note" style="margin-top:8px">Le transporteur fait le plein ou la recharge au retour avec la carte carburant Revisio. Vous payez exactement le montant du ticket, joint à la facture, jamais plus que ce maximum.</p></div>`:''}`).join('')}</div>`:''}</div>`,
+ <div class="card"><p class="lbl">Options</p>${OPTS.filter(x=>j||x.id!=='plein').map(x=>`<label class="row" style="min-height:44px;gap:10px;flex-wrap:nowrap"><input type="checkbox" data-opt="${x.id}" ${d.options.includes(x.id)?'checked':''} style="width:22px;height:22px;accent-color:var(--pink);flex:none"><span style="flex:1">${esc(x.label)}${x.d?`<span class="note" style="display:block">${esc(x.d)}</span>`:''}</span><b style="white-space:nowrap">${x.id==='lavage'&&subOf(u)&&subOf(u).wash>0?'<span style="color:var(--ok)">Offert</span>':chf(x.price)}</b></label>${x.id==='plein'&&d.options.includes('plein')?`<div class="fcap"><p class="lbl" style="margin:4px 0 6px">Montant maximum du carburant</p><div class="row">${FCAPS.map(c=>`<button class="chip" aria-pressed="${d.fuelCap===c}" data-a="fcap" data-v="${c}">${c===150?'Plein complet':'Jusqu’à '+c+' CHF'}</button>`).join('')}</div><p class="note" style="margin-top:8px">Le transporteur fait le plein ou la recharge au retour avec la carte carburant Revisio. Vous payez exactement le montant du ticket, joint à la facture, jamais plus que ce maximum.</p></div>`:''}`).join('')}</div>`:''}</div>`,
  actions:`<button class="btn" data-a="go" data-v="b4" id="next" ${ok?'':'disabled'}>Voir le récapitulatif</button>`}},
 b4(u){
- const d=UI.draft,s=svc(d.service),z=ZONES[d.zone],p=P(d.garage,s.id,u.car.cat),os=OPTS.filter(x=>d.options.includes(x.id)&&(x.id!=='plein'||d.zone!=='moi')),tot=p+z.fee+os.reduce((a,x)=>a+x.price,0),fu=d.zone!=='moi'&&d.options.includes('plein');
+ const d=UI.draft,s=svc(d.service),z=ZONES[d.zone],p=P(d.garage,s.id,u.car.cat),os=OPTS.filter(x=>d.options.includes(x.id)&&(x.id!=='plein'||d.zone!=='moi')),zf=zoneFee(u,d.zone),fr=(subOf(u)&&subOf(u).wash>0&&d.options.includes('lavage'))?['lavage']:[],tot=p+zf+os.reduce((a,x)=>a+(fr.includes(x.id)?0:x.price),0),fu=d.zone!=='moi'&&d.options.includes('plein');
  return {html:`${prog(4)}<div class="stack"><h1>Récapitulatif</h1>
  <div class="card"><table class="sum"><tbody><tr><td>${esc(s.label)}${s.kind==='diag'?' (diagnostic)':''}<span class="note" style="display:block">${esc(gname(d.garage))}</span></td><td>${chf(p)}</td></tr>
- ${os.map(x=>`<tr><td>${esc(x.label)}</td><td>${chf(x.price)}</td></tr>`).join('')}
- <tr><td>${d.zone==='moi'?'Réservation':'Transporteur aller-retour'}</td><td>${chf(z.fee)}</td></tr>
+ ${os.map(x=>`<tr><td>${esc(x.label)}</td><td>${fr.includes(x.id)?'Offert (Sérénité)':chf(x.price)}</td></tr>`).join('')}
+ <tr><td>${d.zone==='moi'?'Réservation':'Transporteur aller-retour'}${zoneNote(u,d.zone)?`<span class="note" style="display:block;color:var(--ok)">${esc(zoneNote(u,d.zone))}</span>`:''}</td><td>${chf(zf)}</td></tr>
  ${fu?`<tr><td>Carburant<span class="note" style="display:block">Prix exact du ticket, ${capTxt(d.fuelCap)}</span></td><td class="note">au retour</td></tr>`:''}
  <tr class="tot"><td>Total TTC${fu?' hors carburant':''}</td><td>${chf(tot)}</td></tr></tbody></table>
  <p class="note" style="margin-top:6px">${fdate(d.date)} à ${esc(d.slot)}${d.zone!=='moi'?' · '+esc(d.addr)+' · clés : '+esc(KEYS[d.keys].toLowerCase()):' · dépôt au garage'}</p></div>
@@ -685,7 +704,7 @@ order(u){
  ${o.jA?`<p class="note" style="margin-top:12px">Transporteur : ${nm(usr(o.jA))}${o.jR&&o.jR!==o.jA?' · retour : '+nm(usr(o.jR)):''}</p>`:''}${edlLine(o.edlOut,'État des lieux au départ')}${edlLine(o.edlIn,'État des lieux à l’arrivée')}</div>
  ${o.log.length?`<div class="card"><h3 style="margin-bottom:6px">Notifications</h3><ul class="log">${o.log.slice().reverse().map(l=>`<li><time>${esc(l.t)}</time><span>${esc(l.x)}</span></li>`).join('')}</ul></div>`:''}
  <!--S-->${o.status!=='refused'?chat(o,'client'):''}
- <div class="card"><table class="sum"><tbody><tr><td>${esc(svc(o.service).label)}</td><td>${chf(o.base)}</td></tr>${extraOk(o)?`<tr><td>${esc(o.extra.label)}</td><td>${chf(o.extra.price)}</td></tr>`:''}${OPTS.filter(x=>o.options.includes(x.id)).map(x=>`<tr><td>${esc(x.label)}</td><td>${chf(x.price)}</td></tr>`).join('')}<tr><td>${isJ(o)?'Transporteur aller-retour':'Réservation'}</td><td>${chf(fee(o))}</td></tr>${fuelRow(o)}<tr class="tot"><td>${o.status==='returned'?'Payé':'Total prévu'}${hasFuel(o)&&!o.fuel?' hors carburant':''} · ${esc(o.pay)}</td><td>${chf(total(o))}</td></tr></tbody></table>${o.fuel&&o.status!=='returned'?'<p class="note" style="margin-top:6px">Ticket de carburant reçu, il sera joint à la facture.</p>':''}</div>
+ <div class="card"><table class="sum"><tbody><tr><td>${esc(svc(o.service).label)}</td><td>${chf(o.base)}</td></tr>${extraOk(o)?`<tr><td>${esc(o.extra.label)}</td><td>${chf(o.extra.price)}</td></tr>`:''}${OPTS.filter(x=>o.options.includes(x.id)).map(x=>`<tr><td>${esc(x.label)}</td><td>${chf(optPrice(o,x))}</td></tr>`).join('')}<tr><td>${isJ(o)?'Transporteur aller-retour':'Réservation'}</td><td>${chf(fee(o))}</td></tr>${fuelRow(o)}<tr class="tot"><td>${o.status==='returned'?'Payé':'Total prévu'}${hasFuel(o)&&!o.fuel?' hors carburant':''} · ${esc(o.pay)}</td><td>${chf(total(o))}</td></tr></tbody></table>${o.fuel&&o.status!=='returned'?'<p class="note" style="margin-top:6px">Ticket de carburant reçu, il sera joint à la facture.</p>':''}</div>
  ${cls.map(c=>`<div class="card"><div class="row sp"><b>Réclamation : ${esc(CLAIMS.find(x=>x.id===c.type).label)}</b><span class="tag ${c.state==='open'?'warn':'ok'}">${c.state==='open'?'En cours':'Résolue'}</span></div><p class="note">${esc(CLAIMS.find(x=>x.id===c.type).act)}</p></div>`).join('')}<!--/S--></div>`,
  actions:`<button class="btn ghost" data-a="help">${ico('chat',18)}Aide</button>${o.status==='returned'?'<button class="btn" data-a="invoice">Facture</button>':o.status==='refused'?'<button class="btn" data-a="rebook">Choisir un autre garage</button>':'<button class="btn" data-a="tab" data-t="home">Accueil</button>'}`}},
 help(){
@@ -706,7 +725,7 @@ invoice(){
  return {html:`<div class="stack"><div><p class="note">Facture ${esc(o.id)}</p><h1>${esc(svc(o.service).label)}</h1><p class="sub">${fdate(o.returnedAt)} · ${esc(gname(o.garage))}</p></div>
  <div class="card"><div class="row sp" style="margin-bottom:8px">${plate(o.car.plate)}<span class="note">${esc(o.car.model)} · ${esc(o.car.km)} km</span></div><table class="sum"><tbody>
  <tr><td>${esc(svc(o.service).label)}</td><td>${chf(o.base)}</td></tr>${extraOk(o)?`<tr><td>${esc(o.extra.label)} (devis accepté)</td><td>${chf(o.extra.price)}</td></tr>`:''}
- ${OPTS.filter(x=>o.options.includes(x.id)).map(x=>`<tr><td>${esc(x.label)}</td><td>${chf(x.price)}</td></tr>`).join('')}
+ ${OPTS.filter(x=>o.options.includes(x.id)).map(x=>`<tr><td>${esc(x.label)}</td><td>${chf(optPrice(o,x))}</td></tr>`).join('')}
  <tr><td>${isJ(o)?'Service transporteur Revisio':'Réservation Revisio'}</td><td>${chf(fee(o))}</td></tr>${fuelRow(o,true)}
  <tr class="tot"><td>Total payé · ${esc(o.pay)}</td><td>${chf(t)}</td></tr><tr class="minor"><td>Dont TVA 8,1 %</td><td>${chf(tva)}</td></tr></tbody></table></div>
  ${o.fuel?`<div class="card"><p class="lbl">Justificatifs carburant</p><div class="row">${FPH.map(([k,l])=>`<span class="tag">${ico('camera',14)} ${esc(l)} · ${esc(o.fuel.ph[k]||'')}</span>`).join('')}</div><p class="note" style="margin-top:8px">${esc(o.fuel.qty)}, payé par le transporteur avec la carte carburant Revisio et refacturé au centime près.</p></div>`:''}
@@ -714,7 +733,7 @@ invoice(){
 account(u){return {html:`<div class="stack"><h1>Compte</h1>
  <div class="card"><table class="sum"><tbody>${[['Nom',u.first+' '+u.last],['Téléphone',u.phone],['E-mail',u.email],['Voiture',u.car.model+' · '+u.car.plate]].map(r=>`<tr><td class="note">${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</tbody></table></div>
  <div class="card"><p class="lbl">Langue des messages</p><div class="row">${['fr','de'].map(l=>`<button class="chip" aria-pressed="${u.lang===l}" data-a="lang" data-l="${l}">${l==='fr'?'Français':'Deutsch'}</button>`).join('')}</div><p class="note" style="margin-top:8px">L’IA traduit les messages entre vous et le garage. L’interface en allemand arrive avec la version finale.</p></div>
- <div class="card tint"><div class="row sp"><h3>Abonnement Sérénité</h3><span class="tag role">Bientôt</span></div><p style="margin-top:6px">2 missions par an, rappels d’entretien et priorité sur les créneaux, pour 25 CHF par mois.</p></div>
+ ${subCard(u)}
  <div class="card"><h3>Entreprises</h3><p class="note" style="margin-top:4px">Missions groupées pour les petites flottes, sur devis.</p></div></div>`}}
 };
 
@@ -936,7 +955,7 @@ document.addEventListener('click',e=>{
  case 'fcap':d.fuelCap=+D.v;return render();
  case 'confirm':{
   const n={id:'R-'+(++DB.seq),loc:d.loc,client:u.id,garage:d.garage,service:d.service,car:{...u.car},zone:d.zone,addrType:d.addrType,addr:d.zone==='moi'?'':d.addr,keys:d.keys,date:d.date,slot:d.slot,options:d.zone==='moi'?d.options.filter(x=>x!=='plein'):d.options,fuelCap:d.fuelCap,fuel:null,pay:d.pay,desc:d.desc,answers:d.answers,attach:d.attach,base:P(d.garage,d.service,u.car.cat),status:'sent',extra:null,jA:null,jR:null,keysA:false,notA:false,notR:false,edlOut:[],edlIn:[],msgs:[],log:[],rating:null,returnedAt:null,late:0};
-  log(n,'Demande envoyée à '+gname(d.garage)+'.');DB.orders.push(n);UI.openId=n.id;UI.draft=null;UI.tab='orders';return done('Demande envoyée','order')}
+  {const s=subOf(u);if(s&&d.zone!=='moi'){n.subFee=zoneFee(u,d.zone);if(s.left>0)s.left--}if(s&&s.wash>0&&n.options.includes('lavage')){n.free=['lavage'];s.wash--}}log(n,'Demande envoyée à '+gname(d.garage)+'.');DB.orders.push(n);UI.openId=n.id;UI.draft=null;UI.tab='orders';return done('Demande envoyée','order')}
  case 'open':UI.openId=D.id;UI.star=0;return go('order');
  case 'rebook':{newDraft(o.service);Object.assign(UI.draft,{desc:o.desc,answers:{...o.answers},attach:[...o.attach],exclude:o.garage});return go('b2')}
  case 'help':UI.claim=null;return go('help');
@@ -948,6 +967,9 @@ document.addEventListener('click',e=>{
  case 'star':UI.star=+D.n;return render();
  case 'rate':{const g=usr(o.garage);o.rating={stars:UI.star,text:($('rtext').value||'').trim()};g.rs+=UI.star;g.rn+=1;UI.star=0;return done('Merci pour votre note')}
  case 'exOk':case 'exNo':o.extra.state=a==='exOk'?'ok':'no';o.msgs.push({from:'client',lang:usr(o.client).lang,fr:a==='exOk'?'J’accepte le devis complémentaire.':'Je refuse le devis complémentaire.',de:a==='exOk'?'Ich nehme den zusätzlichen Kostenvoranschlag an.':'Ich lehne den zusätzlichen Kostenvoranschlag ab.',at:hm()});return done(a==='exOk'?'Devis accepté':'Devis refusé');
+ case 'subplan':UI.subPlan=D.v;return render();
+ case 'sub':u.sub={active:true,plan:UI.subPlan||'m',since:TODAY(),left:2,wash:1};return done('Bienvenue dans Revisio Sérénité');
+ case 'unsub':u.sub=null;return done('Abonnement résilié');
  case 'lang':u.lang=D.l;return done();
  case 'quick':{const q=QUICK[D.who][+D.i],lang=D.who==='client'?usr(o.client).lang:(usr(o.garage).lang||'fr');o.msgs.push({from:D.who,lang,fr:q.fr,de:q.de,at:hm()});return done()}
  case 'send':{const el=$('msg-'+o.id),v=(el.value||'').trim();if(!v){el.focus();return}const lang=D.who==='client'?usr(o.client).lang:(usr(o.garage).lang||'fr');o.msgs.push({from:D.who,lang,text:v,at:hm()});return done()}
