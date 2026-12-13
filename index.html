@@ -221,6 +221,41 @@ textarea.inp{min-height:84px;resize:vertical}
  .hero .hr h2{margin-top:0}
 }
 .fcap{padding:4px 0 8px 32px}
+@media (min-width:1200px){
+ .demo .in{max-width:none;padding:0 8px}
+ .shell{max-width:none;display:grid;grid-template-columns:248px minmax(0,1fr)}
+ .shell:has(.top:empty){display:block}
+ .top{position:sticky;top:0;height:100vh;overflow:auto;display:grid;grid-template-columns:auto minmax(0,1fr);align-content:start;column-gap:10px;row-gap:14px;padding:24px 16px;box-shadow:none;clip-path:none}
+ .top>.back,.top>.rp,.top>.topnav,.top>.av{grid-column:1/-1}
+ .top>.back{margin:0;justify-self:start}
+ .top>.rp{justify-self:start}
+ .top .wm{font-size:22px}
+ .topnav{flex-direction:column;margin:10px 0 0;gap:4px}
+ .topnav button{justify-content:flex-start;min-height:48px;font-size:16px;box-shadow:none}
+ .topnav button[aria-current=page]{box-shadow:none;background:color-mix(in srgb,var(--role) 22%,transparent)}
+ .topnav .dot{margin-left:auto}
+ .topnav+.av{margin:6px 0 0;justify-self:start}
+ main{padding:44px clamp(32px,4vw,80px) 150px}
+ main>*{max-width:1560px}
+ main[data-w=narrow]>*{max-width:880px}
+ main[data-w=wide]>.stack{grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:16px}
+ main[data-w=split]>.split{grid-template-columns:minmax(0,1.7fr) minmax(400px,1fr);gap:40px}
+ .split>aside:has(>.mapc:only-child){top:44px}
+ .split.sf>aside{padding-top:0}
+ .gmap{height:calc(var(--h)*1.5)!important}
+ .gmap[data-map=tmap]{height:min(760px,calc(100vh - 200px))!important}
+ .bottom{left:248px}
+ .bar .in{max-width:1560px;margin:0;padding-left:clamp(16px,3vw,64px)}
+ h1{font-size:42px}
+ .kpi{padding:18px 20px}.kpi b{font-size:30px}
+ main[data-w=home]{padding:0 clamp(40px,5vw,96px)}
+ main[data-w=home]>.hero{max-width:1600px;margin:0 auto;min-height:calc(100vh - 53px);align-items:center;gap:clamp(56px,6vw,120px);grid-template-columns:1.2fr 1fr}
+ .hero h1{font-size:clamp(52px,4.6vw,84px)}
+ .hero .sub{font-size:21px;max-width:40ch}
+ .hero .brand .wm{font-size:44px}
+ .flow div{font-size:15px;padding:16px}.flow b{font-size:28px}
+ .who{min-height:100px;padding:18px 22px}.who b{font-size:19px}
+}
 </style>
 </head>
 <body>
@@ -849,7 +884,7 @@ const DESK=matchMedia('(min-width:900px)'),WIDE=['orders','invoices','jobs','pay
 function render(){
  const r=UI.role;
  document.body.dataset.role=r||'';
- $('demo').innerHTML=`<div class="in"><span class="lb">Démo</span><div class="seg">${Object.entries(ROLES).map(([k,x])=>`<button aria-pressed="${r===k}" data-a="role" data-r="${k}">${x.name}</button>`).join('')}</div><button class="rst" data-a="reset">Réinitialiser</button></div>`;
+ $('demo').innerHTML=`<div class="in"><span class="lb">Démo</span><div class="seg">${Object.entries(ROLES).map(([k,x])=>`<button aria-pressed="${r===k}" data-a="role" data-r="${k}">${x.name}</button>`).join('')}</div>${document.fullscreenEnabled?`<button class="rst" data-a="fs">${document.fullscreenElement?'Quitter le plein écran':'Plein écran'}</button>`:''}<button class="rst" data-a="reset" style="margin-left:${document.fullscreenEnabled?'14px':'auto'}">Réinitialiser</button></div>`;
  if(!r){$('top').innerHTML='';$('bottom').innerHTML='';$('view').dataset.w='home';$('view').innerHTML=welcome();return}
  REG={};
  const u=me(),V=VIEWS[r];
@@ -880,6 +915,7 @@ document.addEventListener('click',e=>{
  switch(a){
  case 'role':Object.assign(UI,{mt:null,role:D.r,tab:null,view:null,draft:null,gx:null,fuel:null,openId:null,claim:null,star:0});render();return top0();
  case 'reset':DB=seed();save();Object.assign(UI,{mt:null,role:null,tab:null,view:null,draft:null,gx:null});render();toast('Données de démo réinitialisées');return top0();
+ case 'fs':{try{const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();if(p&&p.catch)p.catch(()=>toast('Plein écran indisponible ici : utilisez le menu du navigateur'))}catch(x){}return}
  case 'tab':Object.assign(UI,{tab:D.t,view:null,draft:null});render();return top0();
  case 'atab':Object.assign(UI,{tab:D.t,view:null});render();return top0();
  case 'back':return go(BACK[UI.view]??null);
@@ -966,6 +1002,7 @@ const onField=e=>{
  if(t.id==='addr'||t.id==='date'){d[t.id]=t.value;let L=null;if(t.id==='addr'){L=locOf(t.value.trim());if(L)d.loc=L}const b=$('next');if(b)b.disabled=!okB3();if(e.type==='change'&&L)render()}
 };
 DESK.addEventListener('change',()=>render());
+document.addEventListener('fullscreenchange',()=>render());
 document.addEventListener('input',onField);document.addEventListener('change',onField);
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id&&e.target.id.startsWith('msg-')){const b=e.target.parentNode.querySelector('[data-a=send]');if(b)b.click()}});
 render();
