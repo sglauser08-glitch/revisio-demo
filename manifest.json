@@ -1,0 +1,22 @@
+{
+ "name": "Revisio",
+ "short_name": "Revisio",
+ "start_url": "/",
+ "scope": "/",
+ "display": "standalone",
+ "theme_color": "#1B0B2E",
+ "background_color": "#1B0B2E",
+ "icons": [
+  {
+   "src": "/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "/apple-touch-icon.png",
+   "sizes": "180x180",
+   "type": "image/png"
+  }
+ ]
+}
