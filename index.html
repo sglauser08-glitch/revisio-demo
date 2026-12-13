@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Revisio – DEMO (refonte)</title>
-<meta name="claude:search" content="Démo interactive de l'app Revisio : entretien de voiture avec prise en charge par un transporteur. On passe d'un espace à l'autre : particulier (réservation, comparaison des prix des garages, suivi en direct, devis complémentaires, factures, abonnement Sérénité avec transports inclus), garage (demandes, forfaits, versements) et transporteur (missions, état des lieux photo). Une carte interactive de Genève calcule l'itinéraire entre la voiture et le garage, étape par étape. Interface mobile violet nuit et rose, données d'exemple.">
+<meta name="claude:search" content="Démo interactive de l'app Revisio : entretien de voiture avec prise en charge par un transporteur. On passe d'un espace à l'autre : particulier (réservation, comparaison des prix des garages, suivi en direct, devis complémentaires signés en ligne, factures, abonnement Sérénité avec transports inclus), garage (demandes, générateur de devis avec pièces, main-d’œuvre et TVA, forfaits, versements) et transporteur (missions, état des lieux photo). Une carte interactive de Genève calcule l'itinéraire entre la voiture et le garage, étape par étape. Interface mobile violet nuit et rose, données d'exemple.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:ital,wght@1,800&family=Inter:wght@400;500;600;700&display=swap">
 <style>
 /* VOICE: une app de service suisse, sobre et rassurante, qui ressemble à un produit déjà en ligne.
@@ -221,6 +221,17 @@ textarea.inp{min-height:84px;resize:vertical}
  .hero .hr h2{margin-top:0}
 }
 .fcap{padding:4px 0 8px 32px}
+.qdoc{background:#fff;color:#1B0B2E;border-radius:12px;padding:22px;font-size:14px;line-height:1.45;border:1px solid var(--line)}
+.qdoc .qh{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.qdoc .ql{color:#62566C;font-size:12px}
+.qtab{width:100%;border-collapse:collapse;margin-top:6px;font-variant-numeric:tabular-nums}
+.qtab th{text-align:left;font-size:12px;color:#62566C;border-bottom:2px solid #1B0B2E;padding:6px 4px}
+.qtab td{padding:7px 4px;border-bottom:1px solid #E5DDEA;vertical-align:top}
+.qtab th:nth-child(n+3),.qtab td:nth-child(n+3){text-align:right;white-space:nowrap}
+.qtt{width:auto;margin-left:auto;min-width:260px}.qtt td:last-child{text-align:right;padding-left:24px}.qtt tr.tot td{font-weight:700;font-size:16px;border-bottom:0}.qtt tr.minor td{color:#62566C}
+.qsig{margin-top:18px;padding-top:12px;border-top:1px dashed #b9adc4;color:#3d3046}
+.qt td{padding:6px 4px}.qt .inp{font-size:15px}
+@media print{body *{visibility:hidden!important}.qdoc,.qdoc *{visibility:visible!important}.qdoc{position:absolute;left:0;top:0;width:100%;border:0}.toast,.bottom,.splash{display:none!important}}
 @media (min-width:1200px){
  .demo .in{max-width:none;padding:0 8px}
  .shell{max-width:none;display:grid;grid-template-columns:248px minmax(0,1fr)}
@@ -355,13 +366,13 @@ const LOGO=s=>`<svg width="${s}" height="${s}" viewBox="0 0 200 200" aria-hidden
 const plate=p=>`<span class="plate"><i></i>${esc(p)}</span>`;
 
 /* ---------- Données d'exemple ---------- */
-const KEY='revisio-demo-v5';
+const KEY='revisio-demo-v6';
 function seed(){
  const t=TODAY(),tm=addD(t,1);
  const base={revision:400,pneus:100,freins:300,expertise:170,panne:90},F={citadine:.9,compacte:1,suv:1.25};
  const mk=adj=>{const o={};for(const s in base){o[s]={};for(const c in F)o[s][c]=s==='panne'?90:Math.round(base[s]*F[c]*(adj[s]||1)/5)*5}return o};
  const stamp=h=>PHOTOS.map((_,i)=>`${h}:${pad(10+i)} · 46.20${i}° N, 6.14${i}° E`);
- const D={seq:1004,claims:[],
+ const D={seq:1005,claims:[],
   users:[
    {id:'g1',role:'pro',name:'Garage exemple Plainpalais',city:'Genève',dist:'2,1 km',next:'Demain',rs:4.7*38,rn:38,lang:'fr',contact:'Marc Exemple',phone:'022 555 01 10',ide:'CHE-111.222.333',slots:['7 h 30','8 h 00','8 h 30','9 h 00'],active:true},
    {id:'g2',role:'pro',name:'Garage exemple Carouge',city:'Carouge',dist:'3,4 km',next:'Dans 2 jours',rs:4.5*21,rn:21,lang:'fr',contact:'Lina Exemple',phone:'022 555 01 20',ide:'CHE-222.333.444',slots:['7 h 00','7 h 30','8 h 00'],active:true},
@@ -383,6 +394,7 @@ function seed(){
   log:[{t:'07:20',x:'Yanis arrive dans 10 minutes.'},{t:'07:44',x:'Voiture récupérée, état des lieux fait (5 photos).'},{t:'18:31',x:'Voiture rendue. Merci !'}]});
  O({id:'R-1002',client:'c2',service:'panne',slot:'7 h 30',addrType:'Travail',addr:'Route de Meyrin 49, parking -2, 1203 Genève',keys:'boite',answers:{since:'Cette semaine',when:'Au freinage',light:'Aucun voyant'},desc:'Grincement à l’avant quand je freine.',attach:['photo','mic'],
   msgs:[{from:'client',lang:'de',fr:'Bonjour, la voiture est au parking de mon bureau, niveau -2.',de:'Guten Tag, das Auto steht im Parkhaus meines Büros, Ebene -2.',at:'08:02'}]});
+ O({id:'R-1005',service:'revision',date:t,slot:'7 h 30',status:'atgarage',jA:'j1',keysA:true,notA:true,edlOut:stamp('07'),addrType:'Travail',addr:'Rue du Rhône 10, parking P2, 1204 Genève',log:[{t:'07:41',x:'Voiture récupérée, état des lieux fait (5 photos).'},{t:'08:05',x:'Votre voiture est arrivée au garage.'}]});
  O({id:'R-1003',client:'c3',service:'pneus',status:'accepted',addr:'Avenue de France 20, 1202 Genève'});
  O({id:'R-1004',client:'c2',garage:'g2',service:'freins',options:['plein'],fuelCap:80,pay:'Carte',date:t,slot:'7 h 30',status:'ready',jA:'j2',keysA:true,notA:true,edlOut:stamp('07'),addrType:'Travail',addr:'Route de Meyrin 49, parking -2, 1203 Genève',keys:'boite'});
  return D;
@@ -416,6 +428,23 @@ const subOf=u=>u&&u.sub&&u.sub.active?u.sub:null;
 const zoneFee=(u,z)=>{if(z==='moi')return 0;const s=subOf(u);if(!s)return ZONES[z].fee;return s.left>0?(z==='hors'?20:0):(z==='hors'?79:59)};
 const zoneNote=(u,z)=>{const s=subOf(u);if(!s||z==='moi')return '';return s.left>0?'Inclus dans Sérénité ('+s.left+' restant'+(s.left>1?'s':'')+')'+(z==='hors'?' + supplément hors agglomération':''):'Tarif abonné Sérénité'};
 const optPrice=(o,x)=>(o.free||[]).includes(x.id)?0:x.price;
+/* ---------- Générateur de devis ---------- */
+const QT={p:'Pièce',mo:'Main-d’œuvre',f:'Forfait'},QRATE=145;
+const QTPL={disques:[['p','Disques de frein avant (paire)',1,165],['p','Plaquettes de frein avant',1,72],['mo','Remplacement disques et plaquettes',1,0]],batterie:[['p','Batterie 70 Ah',1,165],['mo','Remplacement et test de charge',0.3,0],['f','Recyclage de l’ancienne batterie',1,5]],essuie:[['p','Balais d’essuie-glace avant (paire)',1,32],['mo','Montage',0.1,0]],amort:[['p','Amortisseurs arrière (paire)',1,340],['mo','Remplacement des amortisseurs',1.6,0],['f','Contrôle de la géométrie',1,80]],autre:[['p','',1,0],['mo','',0.5,0]]};
+function qNew(id,rate){const r=rate||QRATE,e=EXTRAS.find(x=>x.id===id);return {tpl:id,title:id==='autre'?'':e.label,rate:r,disc:0,valid:30,urg:e.urg,photo:true,note:'',lines:QTPL[id].map(([t,l,q,u])=>({t,l,q,u:t==='mo'?r:u}))}}
+const r05=n=>Math.round(n*20)/20;
+function qTot(Q){const ht=Q.lines.reduce((a,l)=>a+(+l.q||0)*(+l.u||0),0),disc=Math.round(ht*(+Q.disc||0))/100,net=ht-disc,tva=Math.round(net*8.1)/100,ttc=r05(net+tva);return {ht,disc,net,tva,ttc}}
+const qTotRows=T=>`<tr><td>Sous-total HT</td><td>${chf(T.ht)}</td></tr>${T.disc?`<tr class="minor"><td>Remise</td><td>−${chf(T.disc)}</td></tr>`:''}<tr class="minor"><td>TVA 8,1 %</td><td>${chf(T.tva)}</td></tr><tr class="tot"><td>Total TTC</td><td>${chf(T.ttc)}</td></tr>`;
+const qNum=o=>'D-'+o.id.replace('R-','')+'-1';
+function qDoc(o,X){const g=usr(o.garage)||{},cl=usr(o.client)||{},T=qTot(X),gl=gloc(o.garage),d0=X.date||TODAY();
+ return `<div class="qdoc" id="qdoc"><div class="qh"><div><b style="font-size:18px">${esc(g.name||'Garage')}</b><br>${esc(gl.q)}<br>${esc(g.phone||'')} · IDE ${esc(g.ide||'')}</div><div style="text-align:right"><b style="font-size:22px">DEVIS</b><br>N° ${esc(X.num||qNum(o))}<br>Date : ${fdate(d0)}<br>Valable ${X.valid} jours</div></div>
+ <div class="qh" style="margin-top:14px"><div><span class="ql">Client</span><br>${esc((cl.first||'')+' '+(cl.last||''))}<br>Commande Revisio ${esc(o.id)}</div><div style="text-align:right"><span class="ql">Véhicule</span><br>${esc(o.car.model)} · ${esc(o.car.plate)}<br>${esc(o.car.km)} km</div></div>
+ <p style="margin:16px 0 8px;font-weight:700">${esc(X.title||'Travaux complémentaires')}</p>
+ <table class="qtab"><thead><tr><th>Type</th><th>Désignation</th><th>Qté</th><th>Prix HT</th><th>Total HT</th></tr></thead><tbody>${X.lines.map(l=>`<tr><td>${QT[l.t]}</td><td>${esc(l.l)}</td><td>${(+l.q).toLocaleString('fr-CH')}${l.t==='mo'?' h':''}</td><td>${chf(+l.u)}</td><td>${chf((+l.q)*(+l.u))}</td></tr>`).join('')}</tbody></table>
+ <table class="qtab qtt"><tbody>${qTotRows(T)}</tbody></table>
+ ${X.note?`<p style="margin-top:10px">${esc(X.note)}</p>`:''}
+ <p class="ql" style="margin-top:14px">Prix TTC, TVA suisse 8,1 % comprise. Paiement dans l’app Revisio après les travaux. Sans accord du client, seuls les travaux prévus sont faits.</p>
+ <div class="qsig">${X.signed?`Signé électroniquement par <b>${esc(X.signed.name)}</b> le ${fdate(X.signed.date)} à ${esc(X.signed.at)} · bon pour accord`:'Bon pour accord, date et signature du client : ______________________'}</div></div>`}
 const fee=o=>o.subFee!=null?o.subFee:ZONES[o.zone].fee;
 function subCard(u){const s=subOf(u),pl=UI.subPlan||'m',P=SUB[pl];
  const inc=[['2 transports aller-retour par an','valeur 192 CHF'],['1 lavage intérieur et extérieur par an','valeur 35 CHF'],['Dès le 3e transport : 59 CHF au lieu de 96',''],['Rappels automatiques : révision, pneus, expertise',''],['Créneaux prioritaires, même en pleine saison des pneus',''],['Carnet d’entretien numérique complet','utile à la revente']];
@@ -691,9 +720,9 @@ order(u){
  const ex=o.extra;
  const exc=ex?(ex.state==='pending'?(()=>{const r=EXTRAS.find(e=>e.id===ex.id),ab=r&&r.ref&&ex.price>r.ref*1.2?Math.round((ex.price/r.ref-1)*100):0;
   return `<div class="card tint stack"><div class="row sp"><h3>Devis complémentaire</h3><span class="tag ${URG[ex.urg][0]}">${URG[ex.urg][1]}</span></div>
-  <table class="sum"><tbody><tr><td>${esc(ex.label)}${ex.photo?'<span class="note" style="display:block">1 photo jointe par le garage</span>':''}</td><td>${chf(ex.price)}</td></tr></tbody></table>
+  ${ex.lines?`<p class="note">Devis ${esc(ex.num)} · ${esc(ex.title)}${ex.photo?' · 1 photo jointe par le garage':''}</p><table class="sum"><tbody>${ex.lines.map(l=>`<tr><td>${esc(l.l||QT[l.t])}<span class="note" style="display:block">${QT[l.t]} · ${l.q.toLocaleString('fr-CH')}${l.t==='mo'?' h':''} × ${chf(l.u)} HT</span></td><td>${chf(l.q*l.u)}</td></tr>`).join('')}${qTotRows(qTot(ex))}</tbody></table><button class="lnk" data-a="qprev">${UI.qprev?'Masquer le devis complet':'Voir le devis complet'}</button>${UI.qprev?`${qDoc(o,ex)}<div class="row"><button class="btn ghost sm" data-a="qprint">Imprimer ou enregistrer en PDF</button></div>`:''}`:`<table class="sum"><tbody><tr><td>${esc(ex.label)}${ex.photo?'<span class="note" style="display:block">1 photo jointe par le garage</span>':''}</td><td>${chf(ex.price)}</td></tr></tbody></table>`}
   ${ex.ai?`<div class="card ai" style="padding:12px"><div class="aih">${ico('spark',16)}Explication de l’IA</div><p style="font-size:15px">${esc(ex.ai)}</p>${r&&r.ref?`<p class="note" style="margin-top:6px">Prix habituel dans le réseau : environ ${chf(r.ref)}.${ab?` <b style="color:var(--warn)">Ce devis est ${ab} % plus cher.</b>`:''}</p>`:''}</div>`:''}
-  <p class="note">Si vous refusez, les travaux prévus sont faits quand même.</p><div class="row"><button class="btn" data-a="exOk">Accepter · ${chf(ex.price)}</button><button class="btn ghost sm" data-a="exNo">Refuser</button></div></div>`})():`<p class="note">Devis complémentaire « ${esc(ex.label)} » ${ex.state==='ok'?'accepté':'refusé'}.</p>`):'';
+  <p class="note">Si vous refusez, les travaux prévus sont faits quand même.</p>${ex.lines?`<div class="card stack" style="padding:12px"><p class="lbl" style="margin:0">Signature électronique</p><input class="inp" id="sig-name" placeholder="Votre nom et prénom" autocomplete="name"><label class="row" style="min-height:44px;gap:8px;flex-wrap:nowrap"><input type="checkbox" id="sig-ok" style="width:22px;height:22px;accent-color:var(--pink);flex:none"> Bon pour accord : j’accepte ce devis de ${chf(ex.price)} TTC</label></div>`:''}<div class="row"><button class="btn" data-a="exOk">${ex.lines?'Signer et accepter':'Accepter'} · ${chf(ex.price)}</button><button class="btn ghost sm" data-a="exNo">Refuser</button></div></div>`})():`<p class="note">Devis complémentaire « ${esc(ex.label)} » ${ex.state==='ok'?'accepté':'refusé'}${ex.signed?`, signé par ${esc(ex.signed.name)} le ${fdate(ex.signed.date)}`:'.'}</p>`):'';
  const rate=o.status==='returned'&&!o.rating?`<div class="card tint stack"><h3>Comment s’est passée la mission ?</h3><div class="stars" role="group" aria-label="Note">${[1,2,3,4,5].map(n=>`<button class="${n<=UI.star?'on':''}" data-a="star" data-n="${n}" aria-label="${n} sur 5">★</button>`).join('')}</div><textarea class="inp" id="rtext" placeholder="Un commentaire pour le garage et le transporteur (facultatif)"></textarea><button class="btn full" data-a="rate" ${UI.star?'':'disabled'}>Envoyer ma note</button></div>`:o.rating?`<p class="note">Votre note : ${'★'.repeat(o.rating.stars)}${o.rating.text?' · « '+esc(o.rating.text)+' »':''}</p>`:'';
  const moving=['arriving','driving','returning'].includes(o.status),back=['ready','toReturn','returning'].includes(o.status);
  const live=isJ(o)&&!['returned','refused'].includes(o.status)?mapBox('o-'+o.id,{from:back?gloc(o.garage):oLoc(o),to:back?oLoc(o):gloc(o.garage),live:moving&&o.status!=='arriving',title:moving?'Suivi en direct':back?'Trajet du retour':'Trajet prévu',sub:moving?'GPS partagé par '+((usr(back?o.jR:o.jA)||{}).first||'le transporteur'):back?'Retour entre 17 h et 19 h':'Prise en charge le '+fdate(o.date)+' à '+o.slot,badge:moving?`<span class="tag role">Arrivée ${esc(eta(o))}</span>`:''}):'';
@@ -754,19 +783,28 @@ gorder(u){
  const cl=usr(o.client),gx=UI.gx||(UI.gx={id:'disques',price:EXTRAS[0].ref,label:'',photo:true,urg:'now'});
  const ex=EXTRAS.find(e=>e.id===gx.id);
  const aiTxt=gx.id==='autre'?(gx.label?`Le garage a constaté : ${gx.label}. Vous pouvez lui poser vos questions dans les messages.`:''):ex.ai;
- const form=o.status==='atgarage'&&!(o.extra&&o.extra.state==='pending')?`<div class="card stack"><h3>Devis complémentaire</h3>
- <label class="field"><span class="lbl" style="margin:0">Travail constaté</span><select class="inp" id="gx-id">${EXTRAS.map(e=>`<option value="${e.id}" ${gx.id===e.id?'selected':''}>${esc(e.label)}</option>`).join('')}</select></label>
- ${gx.id==='autre'?`<input class="inp" id="gx-label" value="${esc(gx.label)}" placeholder="Ex. : fuite au radiateur"><div class="row">${Object.entries(URG).map(([k,v])=>`<button class="chip" aria-pressed="${gx.urg===k}" data-a="gurg" data-k="${k}">${v[1]}</button>`).join('')}</div>`:''}
- <div class="row"><label class="field" style="flex:1 1 140px"><span class="lbl" style="margin:0">Prix TTC</span><span class="row" style="flex-wrap:nowrap"><input class="inp n" id="gx-price" type="number" min="0" inputmode="numeric" value="${esc(gx.price)}"> CHF</span></label>
- <label class="row" style="min-height:44px;gap:8px"><input type="checkbox" id="gx-photo" ${gx.photo?'checked':''} style="width:22px;height:22px;accent-color:var(--pink)"> ${ico('camera',18)} Joindre une photo</label></div>
- ${aiTxt?`<div class="card ai" style="padding:12px"><div class="aih">${ico('spark',16)}Texte préparé par l’IA pour le client</div><p style="font-size:15px">${esc(aiTxt)}</p><p class="note" style="margin-top:4px">Urgence : ${URG[gx.id==='autre'?gx.urg:ex.urg][1].toLowerCase()}${ex.ref?' · prix habituel du réseau : '+chf(ex.ref):''}</p></div>`:''}
- <button class="btn full" data-a="propose">Envoyer le devis au client</button></div>`:'';
+ const Q=UI.q||(UI.q=qNew('disques')),T=qTot(Q),eq=EXTRAS.find(x=>x.id===Q.tpl)||EXTRAS[4];
+ const form=o.status==='atgarage'&&!(o.extra&&o.extra.state==='pending')?`<div class="card stack"><div class="row sp"><h3>Générateur de devis</h3><span class="tag">N° ${qNum(o)}</span></div>
+ <div><p class="lbl">Partir d’un modèle</p><div class="row">${EXTRAS.map(e=>`<button class="chip" aria-pressed="${Q.tpl===e.id}" data-a="qtpl" data-k="${e.id}">${esc(e.id==='autre'?'Devis vide':e.label)}</button>`).join('')}</div></div>
+ <label class="field"><span class="lbl" style="margin:0">Titre du devis</span><input class="inp" data-q="title" value="${esc(Q.title)}" placeholder="Ex. : fuite au radiateur"></label>
+ <div class="scroll"><table class="sum qt"><thead><tr><td class="note">Type</td><td class="note">Désignation</td><td class="note" style="text-align:right">Qté ou heures</td><td class="note" style="text-align:right">Prix HT</td><td class="note" style="text-align:right">Total HT</td><td></td></tr></thead><tbody>
+ ${Q.lines.map((l,i)=>`<tr><td><select class="inp" data-ql="${i}|t" aria-label="Type de ligne" style="min-height:40px;padding:4px 6px;width:auto">${Object.entries(QT).map(([k,v])=>`<option value="${k}" ${l.t===k?'selected':''}>${v}</option>`).join('')}</select></td><td><input class="inp" data-ql="${i}|l" value="${esc(l.l)}" aria-label="Désignation" placeholder="Désignation" style="min-height:40px;min-width:170px"></td><td><input class="inp n" type="number" step="0.1" min="0" inputmode="decimal" data-ql="${i}|q" value="${esc(l.q)}" aria-label="Quantité" style="width:80px"></td><td><input class="inp n" type="number" step="0.05" min="0" inputmode="decimal" data-ql="${i}|u" value="${esc(l.u)}" aria-label="Prix unitaire HT"></td><td id="qlt-${i}">${chf((+l.q||0)*(+l.u||0))}</td><td><button class="lnk" data-a="qdel" data-i="${i}" aria-label="Supprimer la ligne">✕</button></td></tr>`).join('')}
+ </tbody></table></div>
+ <div class="row"><button class="btn ghost sm" data-a="qadd" data-k="p">+ Pièce</button><button class="btn ghost sm" data-a="qadd" data-k="mo">+ Main-d’œuvre</button><button class="btn ghost sm" data-a="qadd" data-k="f">+ Forfait</button></div>
+ <div class="row"><label class="field" style="flex:1 1 120px"><span class="lbl" style="margin:0">Taux horaire HT (CHF)</span><input class="inp" type="number" min="0" data-q="rate" value="${esc(Q.rate)}"></label><label class="field" style="flex:1 1 120px"><span class="lbl" style="margin:0">Remise (%)</span><input class="inp" type="number" min="0" max="50" data-q="disc" value="${esc(Q.disc)}"></label><label class="field" style="flex:1 1 120px"><span class="lbl" style="margin:0">Validité (jours)</span><input class="inp" type="number" min="1" data-q="valid" value="${esc(Q.valid)}"></label></div>
+ <div><p class="lbl">Urgence pour le client</p><div class="row">${Object.entries(URG).map(([k,v])=>`<button class="chip" aria-pressed="${Q.urg===k}" data-a="gurg" data-k="${k}">${v[1]}</button>`).join('')}</div></div>
+ <textarea class="inp" data-q="note" placeholder="Remarque pour le client (facultatif)">${esc(Q.note)}</textarea>
+ <label class="row" style="min-height:44px;gap:8px"><input type="checkbox" data-q="photo" ${Q.photo?'checked':''} style="width:22px;height:22px;accent-color:var(--pink)"> ${ico('camera',18)} Joindre une photo</label>
+ <table class="sum" id="qtot"><tbody>${qTotRows(T)}</tbody></table>
+ <div class="card ai" style="padding:12px"><div class="aih">${ico('spark',16)}Ce que l’IA ajoute pour le client</div><p style="font-size:15px">${esc(Q.tpl==='autre'?(Q.title?`Le garage a constaté : ${Q.title}. Vous pouvez lui poser vos questions dans les messages.`:'L’explication est rédigée à partir du titre et des lignes du devis.'):eq.ai)}</p>${eq.ref?`<p class="note" style="margin-top:4px">Prix habituel du réseau : environ ${chf(eq.ref)} TTC.</p>`:''}</div>
+ <div class="row"><button class="btn" data-a="propose" id="qsend">Envoyer au client · ${chf(T.ttc)}</button><button class="btn ghost sm" data-a="qprev">${UI.qprev?'Masquer l’aperçu':'Aperçu du devis'}</button></div>
+ ${UI.qprev?`${qDoc(o,Q)}<div class="row"><button class="btn ghost sm" data-a="qprint">Imprimer ou enregistrer en PDF</button></div>`:''}</div>`:o.extra&&o.extra.lines?`<div class="card stack"><div class="row sp"><h3>Devis ${esc(o.extra.num)}</h3><button class="btn ghost sm" data-a="qprev">${UI.qprev?'Masquer':'Voir le devis'}</button></div>${UI.qprev?`${qDoc(o,o.extra)}<div class="row"><button class="btn ghost sm" data-a="qprint">Imprimer ou enregistrer en PDF</button></div>`:''}</div>`:'';
  const acts={sent:`<div class="row"><button class="btn" data-a="accept" data-id="${esc(o.id)}">Accepter</button><button class="btn ghost sm" data-a="refuse" data-id="${esc(o.id)}">Refuser</button></div>`,accepted:!isJ(o)?`<button class="btn" data-a="recv" data-id="${esc(o.id)}">Voiture reçue</button>`:'',atgarage:`<button class="btn" data-a="ready" data-id="${esc(o.id)}">Voiture prête</button>`,ready:!isJ(o)?`<button class="btn" data-a="handover" data-id="${esc(o.id)}">Remise au client</button>`:''};
  return {html:`<div class="stack"><div><p class="note">${esc(o.id)} · ${fdate(o.date)} à ${esc(o.slot)}</p><h1>${esc(svc(o.service).label)}</h1><div class="row" style="margin-top:6px">${stTag(o)}<span class="tag">${chf(o.base)}</span></div></div>
  <div class="card"><div class="row sp">${plate(o.car.plate)}<span class="note">${esc(o.car.model)} · ${o.car.year} · ${esc(o.car.km)} km · ${CATS[o.car.cat]}</span></div>
  <table class="sum" style="margin-top:8px"><tbody><tr><td class="note">Client</td><td>${nm(cl)} · parle ${LANGN[cl.lang]}</td></tr><tr><td class="note">Arrivée</td><td>${isJ(o)?(o.jA?'Transporteur '+nm(usr(o.jA))+', '+esc(eta(o)):'Transporteur Revisio, vers '+fmins(mins(o.slot)+30)):'Dépôt par le client à '+esc(o.slot)}</td></tr>${o.options.length?`<tr><td class="note">Options</td><td>${OPTS.filter(x=>o.options.includes(x.id)).map(x=>esc(x.label)).join(', ')}</td></tr>`:''}</tbody></table></div>
  ${o.service==='panne'||o.desc?`<div class="card ai"><div class="aih">${ico('spark',16)}Demande du client, résumée par l’IA</div><p>${esc(o.desc||'—')}${o.service==='panne'?' · '+esc(Object.values(o.answers).join(' · ')):''}</p>${o.attach.length?`<div class="row" style="margin-top:8px">${o.attach.map(a=>`<span class="tag">${ico({photo:'camera',video:'video',mic:'mic'}[a],14)} ${{photo:'Photo',video:'Vidéo',mic:'Vocal 0:18'}[a]}</span>`).join('')}</div>`:''}</div>`:''}
- ${o.extra?`<p class="note">Devis complémentaire « ${esc(o.extra.label)} », ${chf(o.extra.price)} : ${o.extra.state==='pending'?'en attente du client':o.extra.state==='ok'?'accepté':'refusé'}.</p>`:''}
+ ${o.extra?`<p class="note">Devis complémentaire « ${esc(o.extra.label)} », ${chf(o.extra.price)} : ${o.extra.state==='pending'?'en attente du client':o.extra.state==='ok'?'accepté'+(o.extra.signed?', signé par '+esc(o.extra.signed.name):''):'refusé'}.</p>`:''}
  ${form}<!--S-->${chat(o,'garage')}<!--/S--></div>`,actions:acts[o.status]||undefined}},
 rates(u){
  const pr=DB.prices[u.id];
@@ -956,7 +994,7 @@ document.addEventListener('click',e=>{
  case 'confirm':{
   const n={id:'R-'+(++DB.seq),loc:d.loc,client:u.id,garage:d.garage,service:d.service,car:{...u.car},zone:d.zone,addrType:d.addrType,addr:d.zone==='moi'?'':d.addr,keys:d.keys,date:d.date,slot:d.slot,options:d.zone==='moi'?d.options.filter(x=>x!=='plein'):d.options,fuelCap:d.fuelCap,fuel:null,pay:d.pay,desc:d.desc,answers:d.answers,attach:d.attach,base:P(d.garage,d.service,u.car.cat),status:'sent',extra:null,jA:null,jR:null,keysA:false,notA:false,notR:false,edlOut:[],edlIn:[],msgs:[],log:[],rating:null,returnedAt:null,late:0};
   {const s=subOf(u);if(s&&d.zone!=='moi'){n.subFee=zoneFee(u,d.zone);if(s.left>0)s.left--}if(s&&s.wash>0&&n.options.includes('lavage')){n.free=['lavage'];s.wash--}}log(n,'Demande envoyée à '+gname(d.garage)+'.');DB.orders.push(n);UI.openId=n.id;UI.draft=null;UI.tab='orders';return done('Demande envoyée','order')}
- case 'open':UI.openId=D.id;UI.star=0;return go('order');
+ case 'open':UI.openId=D.id;UI.star=0;UI.qprev=false;return go('order');
  case 'rebook':{newDraft(o.service);Object.assign(UI.draft,{desc:o.desc,answers:{...o.answers},attach:[...o.attach],exclude:o.garage});return go('b2')}
  case 'help':UI.claim=null;return go('help');
  case 'invoice':return go('invoice');
@@ -966,7 +1004,7 @@ document.addEventListener('click',e=>{
  case 'support':o.msgs.push({from:'client',lang:usr(o.client).lang,fr:'Bonjour, j’ai une question sur ma demande.',de:'Guten Tag, ich habe eine Frage zu meinem Auftrag.',at:hm()},{from:'revisio',lang:'fr',fr:'Bonjour, ici le service client Revisio. Nous vous répondons ici en moins de 2 heures.',de:'Guten Tag, hier ist der Kundendienst von Revisio. Wir antworten Ihnen hier innerhalb von 2 Stunden.',at:hm()});return done('Message envoyé','order');
  case 'star':UI.star=+D.n;return render();
  case 'rate':{const g=usr(o.garage);o.rating={stars:UI.star,text:($('rtext').value||'').trim()};g.rs+=UI.star;g.rn+=1;UI.star=0;return done('Merci pour votre note')}
- case 'exOk':case 'exNo':o.extra.state=a==='exOk'?'ok':'no';o.msgs.push({from:'client',lang:usr(o.client).lang,fr:a==='exOk'?'J’accepte le devis complémentaire.':'Je refuse le devis complémentaire.',de:a==='exOk'?'Ich nehme den zusätzlichen Kostenvoranschlag an.':'Ich lehne den zusätzlichen Kostenvoranschlag ab.',at:hm()});return done(a==='exOk'?'Devis accepté':'Devis refusé');
+ case 'exOk':case 'exNo':if(a==='exOk'&&o.extra.lines){const nmv=(($('sig-name')||{}).value||'').trim(),ck=($('sig-ok')||{}).checked;if(!nmv||!ck){toast('Tapez votre nom et cochez « Bon pour accord » pour signer');return}o.extra.signed={name:nmv,date:TODAY(),at:hm()}}o.extra.state=a==='exOk'?'ok':'no';o.msgs.push({from:'client',lang:usr(o.client).lang,fr:a==='exOk'?'J’accepte le devis complémentaire.':'Je refuse le devis complémentaire.',de:a==='exOk'?'Ich nehme den zusätzlichen Kostenvoranschlag an.':'Ich lehne den zusätzlichen Kostenvoranschlag ab.',at:hm()});return done(a==='exOk'?'Devis accepté':'Devis refusé');
  case 'subplan':UI.subPlan=D.v;return render();
  case 'sub':u.sub={active:true,plan:UI.subPlan||'m',since:TODAY(),left:2,wash:1};return done('Bienvenue dans Revisio Sérénité');
  case 'unsub':u.sub=null;return done('Abonnement résilié');
@@ -974,18 +1012,24 @@ document.addEventListener('click',e=>{
  case 'quick':{const q=QUICK[D.who][+D.i],lang=D.who==='client'?usr(o.client).lang:(usr(o.garage).lang||'fr');o.msgs.push({from:D.who,lang,fr:q.fr,de:q.de,at:hm()});return done()}
  case 'send':{const el=$('msg-'+o.id),v=(el.value||'').trim();if(!v){el.focus();return}const lang=D.who==='client'?usr(o.client).lang:(usr(o.garage).lang||'fr');o.msgs.push({from:D.who,lang,text:v,at:hm()});return done()}
  /* garage */
- case 'gopen':UI.openId=D.id;UI.gx=null;return go('gorder');
+ case 'gopen':UI.openId=D.id;UI.gx=null;UI.q=null;UI.qprev=false;return go('gorder');
  case 'accept':o.status='accepted';log(o,'Le garage a confirmé votre rendez-vous.');return done('Demande acceptée');
  case 'refuse':o.status='refused';log(o,'Le garage ne peut pas prendre la demande. Choisissez un autre garage.');return done('Demande refusée');
  case 'recv':o.status='atgarage';log(o,'Votre voiture est au garage.');return done('Voiture reçue');
  case 'ready':if(o.extra&&o.extra.state==='pending'){toast('Attendez la réponse du client au devis complémentaire');return}o.status='ready';log(o,isJ(o)?'Travaux terminés. Un transporteur vous ramène la voiture ce soir, entre 17 h et 19 h.':'Travaux terminés. Vous pouvez venir chercher la voiture.');return done('Le client est prévenu');
  case 'handover':o.status='returned';o.returnedAt=TODAY();log(o,'Voiture récupérée. Le paiement est prélevé.');return done('Mission terminée');
- case 'gurg':UI.gx.urg=D.k;return render();
+ case 'gurg':UI.q.urg=D.k;return render();
  case 'gslot':u.slots=u.slots.includes(D.v)?u.slots.filter(x=>x!==D.v):[...u.slots,D.v].sort((x,y)=>mins(x)-mins(y));return done();
- case 'propose':{const gx=UI.gx,ex=EXTRAS.find(x=>x.id===gx.id),price=parseInt($('gx-price').value,10),label=gx.id==='autre'?(($('gx-label')||{}).value||'').trim():ex.label;
-  if(!label){$('gx-label').focus();return}if(!(price>0)){$('gx-price').focus();return}
-  o.extra={id:gx.id,label,price,urg:gx.id==='autre'?gx.urg:ex.urg,ai:gx.id==='autre'?`Le garage a constaté : ${label}. Vous pouvez lui poser vos questions dans les messages.`:ex.ai,photo:$('gx-photo').checked,state:'pending'};
-  log(o,'Le garage propose un travail en plus : '+label+'. Validez-le ou refusez-le dans l’app.');UI.gx=null;return done('Devis envoyé au client')}
+ case 'propose':{const Q=UI.q,T=qTot(Q),ex=EXTRAS.find(x=>x.id===Q.tpl)||EXTRAS[4],label=(Q.title||'').trim();
+  if(!label){const f=document.querySelector('[data-q=title]');if(f)f.focus();toast('Donnez un titre au devis');return}
+  if(!Q.lines.some(l=>(+l.q)*(+l.u)>0)){toast('Ajoutez au moins une ligne avec un prix');return}
+  o.extra={id:Q.tpl,label,price:T.ttc,urg:Q.urg,ai:Q.tpl==='autre'?`Le garage a constaté : ${label}. Vous pouvez lui poser vos questions dans les messages.`:ex.ai,photo:Q.photo,state:'pending',num:qNum(o),date:TODAY(),title:label,lines:Q.lines.map(l=>({...l,q:+l.q||0,u:+l.u||0})),rate:Q.rate,disc:+Q.disc||0,valid:+Q.valid||30,note:Q.note};
+  log(o,'Le garage vous envoie le devis '+qNum(o)+' : '+label+', '+chf(T.ttc)+'. Signez-le ou refusez-le dans l’app.');UI.q=null;UI.qprev=false;return done('Devis envoyé au client')}
+ case 'qtpl':UI.q=qNew(D.k,UI.q&&UI.q.rate);return render();
+ case 'qadd':UI.q.lines.push({t:D.k,l:'',q:D.k==='mo'?0.5:1,u:D.k==='mo'?(+UI.q.rate||QRATE):0});return render();
+ case 'qdel':UI.q.lines.splice(+D.i,1);return render();
+ case 'qprev':UI.qprev=!UI.qprev;return render();
+ case 'qprint':try{window.print()}catch(x){}setTimeout(()=>toast('Si rien ne s’ouvre, utilisez Fichier > Imprimer du navigateur'),800);return;
  /* transporteur */
  case 'take':if(D.l==='A'){o.jA=u.id;o.status='toPickup';log(o,u.first+' prendra votre voiture le '+fdate(o.date)+' à '+o.slot+'.')}else{o.jR=u.id;o.status='toReturn';log(o,'Un transporteur ramènera votre voiture ce soir, entre 17 h et 19 h.')}return done('Mission ajoutée');
  case 'notA':o.notA=true;o.status='arriving';log(o,u.first+' arrive dans 10 minutes.');return done('Client prévenu');
@@ -1015,6 +1059,8 @@ const onField=e=>{
  const t=e.target,d=UI.draft,u=UI.role&&me();if(!u)return;
  if(t.dataset.price){const [s,c]=t.dataset.price.split('|'),v=parseInt(t.value,10);if(v>=0){DB.prices[u.id][s][c]=v;save();if(e.type==='change')render()}return}
  if(t.dataset.assign&&e.type==='change'){const [id,l]=t.dataset.assign.split('|'),o=ord(id);if(!t.value)return;if(l==='A'){o.jA=t.value;o.status='toPickup'}else{o.jR=t.value;o.status='toReturn'}log(o,'Un transporteur a été attribué à votre mission.');save();toast('Transporteur attribué');render();return}
+ if(UI.q&&(t.dataset.q||t.dataset.ql)){const Q=UI.q;if(t.dataset.ql){const [i,k]=t.dataset.ql.split('|');const l=Q.lines[+i];if(!l)return;if(k==='t'){l.t=t.value;if(l.t==='mo'&&!l.u)l.u=+Q.rate||QRATE;return render()}l[k]=k==='l'?t.value:t.value.replace(',','.');}else{const k=t.dataset.q;if(k==='photo')Q.photo=t.checked;else{Q[k]=t.value;if(k==='rate'){Q.lines.forEach(l=>{if(l.t==='mo')l.u=+t.value||0});if(e.type==='change')return render()}}}
+  const T=qTot(Q),tb=$('qtot');if(tb)tb.innerHTML=`<tbody>${qTotRows(T)}</tbody>`;Q.lines.forEach((l,i)=>{const c=$('qlt-'+i);if(c)c.textContent=chf((+l.q||0)*(+l.u||0))});const sb=$('qsend');if(sb)sb.textContent='Envoyer au client · '+chf(T.ttc);if(e.type==='change'&&UI.qprev)render();return}
  if(UI.gx&&t.id&&t.id.startsWith('gx-')){if(t.id==='gx-id'){const ex=EXTRAS.find(x=>x.id===t.value);UI.gx={id:t.value,price:ex.ref||'',label:'',photo:UI.gx.photo,urg:ex.urg};if(e.type==='change')render()}else if(t.id==='gx-price')UI.gx.price=t.value;else if(t.id==='gx-label'){UI.gx.label=t.value;if(e.type==='change')render()}else if(t.id==='gx-photo')UI.gx.photo=t.checked;return}
  if((t.id==='mt-from'||t.id==='mt-to')&&e.type==='change'&&UI.mt){const p=mapPoints().find(x=>x.k===t.value);if(p){UI.mt[t.id==='mt-from'?'from':'to']={k:p.k,loc:p.loc};render()}return}
  if(UI.fuel&&(t.id==='fuel-amt'||t.id==='fuel-qty')){UI.fuel[t.id==='fuel-amt'?'amt':'qty']=t.value;return}
