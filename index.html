@@ -179,6 +179,11 @@ textarea.inp{min-height:84px;resize:vertical}
 .hero{display:flex;flex-direction:column;gap:16px;padding-top:8px}
 .hero .brand{display:flex;align-items:center;gap:12px}
 .hero .brand .wm{font-size:34px}
+.hero .hl,.hero .hr{display:flex;flex-direction:column;gap:14px}
+.hero .hr .who+.who{margin-top:-4px}
+.trust{display:flex;flex-wrap:wrap;gap:6px}
+@media (max-width:480px){.trust span{font-size:12px;padding:5px 10px}}
+.trust span{font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--ink)}
 .who{display:flex;gap:14px;align-items:center;width:100%;text-align:left;background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:14px 16px;min-height:80px}
 .who:hover{border-color:var(--c)}
 .who .ic{width:48px;height:48px;border-radius:14px;flex:none;display:grid;place-items:center;background:var(--night);color:var(--c)}
@@ -312,9 +317,9 @@ const CLAIMS=[
  {id:'panne',label:'Panne pendant le trajet',who:'L’assistance du client, Revisio coordonne',act:'Le transporteur appelle l’assistance (par exemple le TCS) et Revisio organise la suite.'}
 ];
 const PHOTOS=['Avant','Arrière','Côté gauche','Côté droit','Kilométrage'];
-const COST={jockey:45,tp:8,ins:8,pay:3};
-const COST_J=COST.jockey+COST.tp+COST.ins+COST.pay;
-const PAY_LEG=20;
+const COST={jockey:62.16,tp:6,sms:0.6,pay:3.09};
+const COST_J=COST.jockey+COST.tp+COST.sms+COST.pay;
+const PAY_LEG=28;
 const URGENCE='022 555 01 23';
 const QUICK={
  garage:[{fr:'Votre voiture est prête, elle vous sera ramenée ce soir.',de:'Ihr Auto ist fertig und wird Ihnen heute Abend zurückgebracht.'},{fr:'Pouvez-vous confirmer le code de la boîte à clés ?',de:'Können Sie den Code der Schlüsselbox bestätigen?'},{fr:'Nous avons trouvé un travail en plus, le devis est dans l’app.',de:'Wir haben eine zusätzliche Arbeit gefunden, der Kostenvoranschlag ist in der App.'}],
@@ -461,8 +466,9 @@ function subCard(u){const s=subOf(u),pl=UI.subPlan||'m',P=SUB[pl];
  <button class="btn full" data-a="sub">S’abonner · ${chf(P.price)} / ${P.per}</button><p class="note">Démo : aucun paiement réel.</p></div>`}
 const total=o=>works(o)+fee(o)+optSum(o)+fuelAmt(o);
 const comm=o=>Math.round(works(o)*10)/100;
-const revenue=o=>fee(o)+comm(o)+optSum(o);
-const margin=o=>fee(o)+comm(o)-(isJ(o)?COST_J:COST.pay);
+const feeHT=o=>Math.round(fee(o)/1.081*100)/100;
+const revenue=o=>feeHT(o)+comm(o)+optSum(o);
+const margin=o=>feeHT(o)+comm(o)-(isJ(o)?COST_J:COST.pay);
 const claimsOf=o=>DB.claims.filter(c=>c.order===o.id);
 const openClaim=o=>claimsOf(o).some(c=>c.state==='open');
 const payout=o=>{const d=addD(o.returnedAt,7);if(openClaim(o))return ['bad','Bloqué : litige ouvert',d];if(TODAY()>=d)return ['ok','Versé le '+fdate(d),d];return ['warn','Prévu le '+fdate(d),d]};
@@ -642,7 +648,8 @@ function welcome(){
  return `<div class="hero"><div class="hl"><div class="brand">${LOGO(56)}<span class="wm">REVISIO</span></div>
  <h1>Le garage sans y aller, au juste prix.</h1>
  <p class="sub">Un transporteur vient chercher la voiture, l’emmène dans un garage partenaire et la ramène le soir. Le client compare les prix et paie tout dans l’app.</p>
- <div class="flow"><div><b>1</b>Le client choisit un garage et un prix</div><div><b>2</b>Le transporteur convoie la voiture</div><div><b>3</b>Le garage répare et est payé</div></div></div>
+ <div class="flow"><div><b>1</b>Le client choisit un garage et un prix</div><div><b>2</b>Le transporteur convoie la voiture</div><div><b>3</b>Le garage répare et est payé</div></div>
+ <div class="trust"><span>96 CHF TTC l’aller-retour en ville</span><span>Travaux en plus validés dans l’app</span><span>Photos et signature à chaque remise de clés</span><span>Lancement à Genève</span></div></div>
  <div class="hr"><h2>Ouvrir un espace</h2>
  ${Object.entries(ROLES).map(([k,r])=>`<button class="who" data-a="role" data-r="${k}" style="--c:${r.c}"><span class="ic">${ico(r.i,26)}</span><span><b>${r.name}</b><small>${r.d}</small></span></button>`).join('')}
  <p class="note">Démo : la création de compte est en pause, chaque espace s’ouvre avec un compte d’exemple. Garages, prix et personnes sont des exemples. Les données restent dans ce navigateur.</p>
@@ -875,7 +882,7 @@ map(u){
 earn(u){
  const legs=DB.orders.flatMap(o=>[o.jA===u.id&&!['toPickup','arriving','driving'].includes(o.status)?[o,'Aller']:null,o.jR===u.id&&o.status==='returned'?[o,'Retour']:null]).filter(Boolean);
  return {html:`<div class="stack"><h1>Mes gains</h1><div class="kpis"><div class="kpi"><b>${legs.length}</b><span>trajets</span></div><div class="kpi"><b>${chf(legs.length*PAY_LEG)}</b><span>gagnés</span></div><div class="kpi"><b>★ 4,9</b><span>note</span></div></div>
- <p class="note">Rémunération d’exemple : ${PAY_LEG} CHF par trajet, versée par ${esc(u.company)}.</p>
+ <p class="note">Rémunération d’exemple : ${PAY_LEG} CHF brut par trajet d’environ 1 h, versée par ${esc(u.company)}.</p>
  ${legs.reverse().map(([o,l])=>`<div class="item"><span><b>${l} · ${esc(o.id)}</b><span class="note">${fdate(o.date)} · ${esc(gname(o.garage))}</span></span><b>${chf(PAY_LEG)}</b></div>`).join('')||'<div class="card empty">Aucun trajet terminé.</div>'}</div>`}},
 account(u){return {html:`<div class="stack"><h1>Compte</h1><div class="card"><table class="sum"><tbody>${[['Nom',u.first+' '+u.last],['Employeur',u.company],['Zone',u.zone],['Téléphone',u.phone]].map(r=>`<tr><td class="note">${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</tbody></table></div>
  <div class="card"><h3>Règles de conduite</h3><p class="note" style="margin-top:4px">Pas de détour, respect du code de la route, aucun passager. En cas de panne, appelez l’assistance du client (par exemple le TCS) puis Revisio au ${URGENCE}.</p></div></div>`}}
@@ -891,11 +898,11 @@ overview(){
  const noJ=DB.orders.filter(o=>isJ(o)&&((o.status==='accepted'&&!o.jA)||(o.status==='ready'&&!o.jR)));
  const open=DB.claims.filter(c=>c.state==='open');
  const watch=gs.filter(g=>g.active&&(rating(g)<4.2||DB.claims.filter(c=>ord(c.order).garage===g.id&&c.type!=='panne').length>=2));
- const L=[['Frais de service, moyenne des deux zones',59],['Commission sur une facture de 700 CHF',70],['Salaire du transporteur, 1 h 30 avec charges',-COST.jockey],['Retour du transporteur en transport public',-COST.tp],['Assurance par mission',-COST.ins],['Frais de paiement',-COST.pay]];
+ const L=[['Transport payé par le client (96 CHF TTC)',89],['Commission de 10 % sur une facture de 500 CHF',50],['Salaire du transporteur, 2 h avec charges',-COST.jockey],['Trajets retour en transports publics',-COST.tp],['Frais de paiement Stripe',-COST.pay],['Notifications SMS',-COST.sms]];
  return {html:`<div class="stack"><div><h1>Tableau de bord</h1><p class="sub">Genève · toutes les missions de la démo</p></div>
  <div class="kpis"><div class="kpi"><b>${n}</b><span>missions faites</span></div><div class="kpi"><b>${chf(Math.round(rev))}</b><span>revenu Revisio</span></div><div class="kpi ${n&&mg<60?'alert':''}"><b>${chf(Math.round(mg))}</b><span>marge moyenne</span></div>
- <div class="kpi ${rate>5?'alert':''}"><b>${rate.toLocaleString('fr-CH',{maximumFractionDigits:1})} %</b><span>réclamations</span></div><div class="kpi"><b>★ ${avg.toLocaleString('fr-CH',{maximumFractionDigits:1})}</b><span>note garages</span></div><div class="kpi ${open.length?'alert':''}"><b>${open.length}</b><span>litiges ouverts</span></div></div>
- <p class="note">Objectifs : marge d’au moins 60 CHF par mission, réclamations sous 5 %.</p>
+ <div class="kpi ${rate>2?'alert':''}"><b>${rate.toLocaleString('fr-CH',{maximumFractionDigits:1})} %</b><span>réclamations</span></div><div class="kpi"><b>★ ${avg.toLocaleString('fr-CH',{maximumFractionDigits:1})}</b><span>note garages</span></div><div class="kpi ${open.length?'alert':''}"><b>${open.length}</b><span>litiges ouverts</span></div></div>
+ <p class="note">Objectifs : marge d’au moins 60 CHF par mission, missions à problème sous 2 %.</p>
  <h2>À traiter</h2>
  ${noJ.map(o=>`<button class="item" data-a="atab" data-t="missions"><span><b>Mission sans transporteur · ${esc(o.id)}</b><span class="note">${o.status==='ready'?'Retour':'Aller'} · ${fdate(o.date)} · ${esc(gname(o.garage))}</span></span><span class="tag warn">Attribuer</span></button>`).join('')}
  ${open.map(c=>`<button class="item" data-a="atab" data-t="claims"><span><b>${esc(CLAIMS.find(x=>x.id===c.type).label)}</b><span class="note">${esc(c.order)} · ouvert le ${fdate(c.at)}</span></span><span class="tag bad">Litige</span></button>`).join('')}
@@ -908,7 +915,7 @@ missions(){
  return {html:`<div class="stack"><h1>Missions</h1><p class="sub">Attribution des transporteurs et marge de chaque mission.</p>
  ${all.map(o=>`<div class="card stack"><div class="row sp"><b>${esc(o.id)} · ${esc(svc(o.service).label)}</b>${stTag(o)}</div>
  <p class="note">${esc(gname(o.garage))} · ${nm(usr(o.client))} · ${fdate(o.date)} à ${esc(o.slot)} · ${isJ(o)?'aller : '+(o.jA?nm(usr(o.jA)):'—')+' · retour : '+(o.jR?nm(usr(o.jR)):'—'):'sans transporteur'}</p>
- <table class="sum"><tbody><tr class="minor"><td>Frais de service + commission${optSum(o)?' (hors options)':''}</td><td>${chf(fee(o)+comm(o))}</td></tr><tr class="minor"><td>Coûts ${isJ(o)?'transporteur, assurance, paiement':'de paiement'}</td><td>−${chf(isJ(o)?COST_J:COST.pay)}</td></tr>${o.fuel?`<tr class="minor"><td>Carburant avancé puis refacturé au prix du ticket</td><td>${chf(o.fuel.amt)} − ${chf(o.fuel.amt)} = 0 CHF</td></tr>`:''}<tr><td><b>Marge</b></td><td><b style="color:${margin(o)<50?'var(--warn)':'var(--ok)'}">${chf(margin(o))}</b></td></tr></tbody></table>
+ <table class="sum"><tbody><tr class="minor"><td>Transport HT + commission${optSum(o)?' (hors options)':''}</td><td>${chf(feeHT(o)+comm(o))}</td></tr><tr class="minor"><td>Coûts ${isJ(o)?'transporteur, trajets retour, paiement, SMS':'de paiement'}</td><td>−${chf(isJ(o)?COST_J:COST.pay)}</td></tr>${o.fuel?`<tr class="minor"><td>Carburant avancé puis refacturé au prix du ticket</td><td>${chf(o.fuel.amt)} − ${chf(o.fuel.amt)} = 0 CHF</td></tr>`:''}<tr><td><b>Marge</b></td><td><b style="color:${margin(o)<50?'var(--warn)':'var(--ok)'}">${chf(margin(o))}</b></td></tr></tbody></table>
  ${isJ(o)&&o.status==='accepted'&&!o.jA?sel(o,'A'):''}${isJ(o)&&o.status==='ready'&&!o.jR?sel(o,'R'):''}</div>`).join('')}</div>`}},
 claims(){
  const cs=DB.claims.slice().reverse();
